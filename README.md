@@ -10,9 +10,9 @@ A local workbench for reviewing JSON datasets: read, compare, get AI suggestions
 
 ## Quick start
 
-Requires **Python 3.10+**. Put JSON files in `data/`, then double-click **`start.command`** (macOS) or **`start.bat`** (Windows).
+Requires **Python 3.10+**. First configure **venv or Conda** using the [setup commands below](#environment-setup-and-settings). All Python dependencies, including Sentence Transformer and the test runner, are in `requirements.txt`.
 
-Or run `python3 app.py` from this folder (`py -3 app.py` on Windows). Open [127.0.0.1:8766](http://127.0.0.1:8766) if the browser does not open automatically. An example dataset is included.
+Then put JSON files in `data/` and run **`start.command`** or **`start.bat`**. Or activate your configured environment and run `python app.py`. Open [127.0.0.1:8766](http://127.0.0.1:8766) if the browser does not open automatically. An example dataset is included.
 
 ## Features
 
@@ -44,7 +44,7 @@ Open a floating reference panel for extra context without shrinking the main col
 
 Click two sentences in any expanded panes, then choose **Compare sentences** to calculate cosine similarity with a local Sentence Transformer model. Sentence selection also supports Tab and Enter/Space.
 
-The model runs on CPU and uses local files without uploading text or downloading automatically. Similarity is a reading aid, not a correctness score: even a reversed claim can have high similarity. Setup is optional; the other review features work without it.
+The model runs on CPU and uses local files without uploading text or downloading automatically during app use. It is downloaded during initial setup and loaded only when comparing sentences. Similarity is a reading aid, not a correctness score: even a reversed claim can have high similarity.
 
 ### Get DeepSeek review suggestions
 
@@ -74,24 +74,63 @@ Choose **Pending human confirmation**, **Accepted**, **Needs changes**, or **Rej
 
 An array of objects, a single object, or an object containing one array named `items`, `questions`, `instances`, or `data`. Ambiguous containers and non-object instances are rejected.
 
-## Optional setup and settings
+## Environment setup and settings
 
 <details>
-<summary>Local sentence similarity</summary>
+<summary>Required setup: venv or Conda</summary>
 
-Run from this folder using Python 3.10+:
+Before starting the app, choose **venv or Conda** below. Both install `requirements.txt`, including Sentence Transformer, and prepare the local model. Run commands from this folder. Installation and the initial model download require internet access; daily comparison runs offline.
+
+**Option A — venv**
+
+macOS / Linux (with Python 3.12 installed):
 
 ```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements-local.txt
-.venv/bin/python prepare_model.py
+python3.12 -m venv .venv
+source .venv/bin/activate
+python --version
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python prepare_model.py
+python app.py
 ```
 
-On Windows, use `py -3 -m venv .venv` and replace `.venv/bin/python` with `.venv\Scripts\python.exe`.
+Windows (PowerShell, with Python 3.12 installed; activation is not needed):
 
-Skip `prepare_model.py` if `models/all-MiniLM-L6-v2/modules.json` already exists. Installation and the initial model download require internet access; daily comparison runs offline. The preparation script records the resolved model revision and refuses to overwrite an existing model.
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe --version
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe prepare_model.py
+.\.venv\Scripts\python.exe app.py
+```
 
-Restart with the launcher, which prefers `.venv`. To use another downloaded model, enter its directory in **Local Sentence Transformer settings**. Sentences exceeding the model's token limit are rejected rather than silently truncated.
+Use the command for your installed Python version (3.10+). Check the version before installing dependencies. If an existing `.venv` is broken or uses older Python, close the app and deactivate that environment, rename `.venv` to an unused backup name (for example `.venv-py37-backup`), then create a fresh environment. Upgrading pip alone does not upgrade Python.
+
+**Option B — Conda**
+
+With Conda installed, execute each command only after the previous one succeeds:
+
+```bash
+conda create -n review-tool python=3.12 -y
+conda activate review-tool
+python --version
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python prepare_model.py
+python app.py
+```
+
+If `review-tool` already exists, skip creation, activate it and check `python --version` (3.10+ required) before installing dependencies. Do not create a venv inside your Conda environment.
+
+Run each command only after the previous one succeeds. For later sessions, activate your environment and run `python app.py`; on Windows venv, use `.\.venv\Scripts\python.exe app.py`. The start scripts also remain available.
+
+**Environment selection and models**
+
+- Start scripts prefer an explicitly activated venv, then activated Conda, then the project's `.venv`. Without an environment, they stop and show setup instructions. An invalid selected environment produces an error instead of silently switching interpreters. The app also checks the environment and Sentence Transformer import before opening the server. To launch with Conda, run the start script from the activated terminal, or use `python app.py` directly.
+- Run `prepare_model.py` only once. Skip it if `models/all-MiniLM-L6-v2/modules.json` already exists. The script refuses to overwrite an existing model directory; rename an incomplete directory before retrying. Model preparation records the resolved revision.
+- The default model is `sentence-transformers/all-MiniLM-L6-v2`. To use another downloaded model, enter its directory in **Local Sentence Transformer settings**. Sentences exceeding the model's token limit are rejected rather than silently truncated.
 
 </details>
 
@@ -111,10 +150,9 @@ Restart with the launcher, which prefers `.venv`. To use another downloaded mode
 <summary>Run tests</summary>
 
 ```bash
-python3 -m pip install -r requirements-dev.txt
-python3 -m pytest -q
+python -m pytest -q
 ```
 
-Use the same interpreter for installation and testing. Tests use temporary datasets and mocked API calls. Frontend behavior tests use macOS JavaScriptCore and are skipped where unavailable.
+Run in the configured environment; pytest is included in `requirements.txt`. Tests use temporary datasets and mocked API calls. Frontend behavior tests use macOS JavaScriptCore and are skipped where unavailable.
 
 </details>
