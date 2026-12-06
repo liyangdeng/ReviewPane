@@ -2,7 +2,7 @@
 
 A local workbench for reviewing JSON datasets: read, compare, get AI suggestions, and save human decisions.
 
-![Workspace overview](docs/images/overview.png)
+![Workspace overview](doc/images/overview.png)
 
 ## Quick start
 
@@ -26,7 +26,7 @@ Then put JSON files in `data/` and run **`start.command`** or **`start.bat`**. O
 - See word and non-whitespace character counts beneath each field.
 - Choose any two expanded fields for **word difference highlighting**: red marks removed or changed text in A; green marks additions in B. Toggle highlighting off for ordinary reading.
 
-![Four-field comparison](docs/images/comparison.png)
+![Four-field comparison](doc/images/comparison.png)
 
 ### Keep references within reach
 
@@ -47,8 +47,10 @@ The model runs on CPU and uses local files without uploading text or downloading
 
 API requests use your DeepSeek balance. The key stays in page memory and must be re-entered after refresh. AI suggestions remain separate from your human decision.
 
-![Assisted review](docs/images/ai_assistant1.png)
-![Assisted review](docs/images/ai_assistant2.png)
+<p align="center">
+  <img src="doc/images/ai_assistant1.png" alt="Assisted review — screenshot 1" width="48%">
+  <img src="doc/images/ai_assistant2.png" alt="Assisted review — screenshot 2" width="48%">
+</p>
 
 ### Save decisions with review evidence
 
