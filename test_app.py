@@ -42,6 +42,37 @@ def test_save_roundtrip_preserves_source_and_items(workspace):
     assert result['dataset']['reviewed_copy']
 
 
+def test_default_data_is_inside_tool_and_independent_of_cwd(tmp_path, monkeypatch):
+    root = tmp_path / 'moved-tool'
+    root.mkdir()
+    monkeypatch.setattr(app, 'ROOT', root)
+    monkeypatch.setattr(app, 'OUTPUT', root / 'reviewed')
+    monkeypatch.setattr(app, 'DATA', tmp_path / 'old-project' / 'data')
+    monkeypatch.chdir(tmp_path)
+    app.configure_workspace()
+    assert app.DATA == root / 'data'
+    assert app.DATA.is_dir()
+
+
+def test_external_data_directory_and_invalid_paths(tmp_path, monkeypatch):
+    root = tmp_path / 'tool'
+    root.mkdir()
+    external = tmp_path / 'datasets'
+    external.mkdir()
+    monkeypatch.setattr(app, 'ROOT', root)
+    monkeypatch.setattr(app, 'OUTPUT', root / 'reviewed')
+    monkeypatch.setattr(app, 'DATA', root / 'data')
+    monkeypatch.chdir(tmp_path)
+    app.configure_workspace(Path('datasets'))
+    assert app.DATA == external
+    with pytest.raises(ValueError, match='does not exist'):
+        app.configure_workspace(tmp_path / 'missing')
+    for path in (root, root / 'reviewed', root / 'history'):
+        path.mkdir(exist_ok=True)
+        with pytest.raises(ValueError, match='overlap'):
+            app.configure_workspace(path)
+
+
 def test_history_and_stale_save(workspace):
     stale = payload()
     app.save_review(stale)
@@ -136,6 +167,7 @@ def test_http_routes_without_binding_port(workspace):
 
     bootstrap = handler('/api/bootstrap')
     assert json.loads(bootstrap.wfile.getvalue())['files'] == ['sample.json']
+    assert json.loads(bootstrap.wfile.getvalue())['data_directory'] == str(app.DATA)
     loaded = handler('/api/load', {'file': 'sample.json'})
     assert json.loads(loaded.wfile.getvalue())['items'][0]['question_id'] == 'q001'
     assert handler('/api/save', payload(), authorized=False).response_status == 403

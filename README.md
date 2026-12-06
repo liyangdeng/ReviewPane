@@ -1,68 +1,120 @@
-# Data Review Workbench (English)
+# Data Review Workbench
 
-An English copy of the project's Chinese review tool. It supports the same dataset browsing, four-field comparison, word differences, offline sentence similarity, DeepSeek assistance, prompt templates, pinned fields, floating reference panel, and human review records. Dataset content and field names are displayed as stored, without translation.
+A local workbench for reviewing JSON datasets: read, compare, get AI suggestions, and save human decisions.
 
-## Start
+> **Screenshot: workspace overview**
+>
+> Add an image here showing dataset navigation, comparison panes, and the review panel.
 
-From the repository root:
+<!-- Replace the placeholder above with: ![Workspace overview](docs/images/overview.png) -->
+
+## Quick start
+
+Requires **Python 3.10+**. Put JSON files in `data/`, then double-click **`start.command`** (macOS) or **`start.bat`** (Windows).
+
+Or run `python3 app.py` from this folder (`py -3 app.py` on Windows). Open [127.0.0.1:8766](http://127.0.0.1:8766) if the browser does not open automatically. An example dataset is included.
+
+## Features
+
+### Browse structured datasets
+
+- Open JSON files from `data/`, including subdirectories, and move between instances with arrows or the instance selector.
+- Search field names and select individual nested fields, including values inside arrays.
+- Read values without surrounding JSON syntax. Text, numbers, zero, booleans, and null are supported; dataset content is displayed as stored.
+- Pin up to four field paths to restore the same view across instances and when reopening a dataset. Missing fields are marked explicitly.
+
+### Read and compare up to four fields
+
+- Expand a question, reference answer, rubric, or candidate answer into its own reading pane.
+- Compare two fields vertically or three to four fields in a **2×2 grid**. Each pane scrolls independently.
+- See word and non-whitespace character counts beneath each field.
+- Choose any two expanded fields for **word difference highlighting**: red marks removed or changed text in A; green marks additions in B. Toggle highlighting off for ordinary reading.
+
+> **Screenshot: four-field comparison**
+>
+> Add an image here showing the 2×2 layout, word counts, and highlighted differences.
+
+<!-- Replace the placeholder above with: ![Four-field comparison](docs/images/comparison.png) -->
+
+### Keep references within reach
+
+Open a floating reference panel for extra context without shrinking the main columns. Add multiple reference fields, drag the panel to move it, and resize it from the bottom-right corner. References follow the current instance and remain selected after closing and reopening the panel.
+
+### Compare sentence meaning offline
+
+Click two sentences in any expanded panes, then choose **Compare sentences** to calculate cosine similarity with a local Sentence Transformer model. Sentence selection also supports Tab and Enter/Space.
+
+The model runs on CPU and uses local files without uploading text or downloading automatically. Similarity is a reading aid, not a correctness score: even a reversed claim can have high similarity. Setup is optional; the other review features work without it.
+
+### Get DeepSeek review suggestions
+
+- Enter your API key and an editable model name.
+- Write your instructions in **Prompt · Section 1**, then save named prompt templates for reuse across datasets.
+- Check up to four expanded fields for **Prompt · Section 2**. Preview the exact text before sending; field names and JSON wrappers are omitted.
+- Send those two prompt sections to DeepSeek and read the suggestions beside your dataset. Reference-panel fields are only included if you also expand and check them.
+
+API requests use your DeepSeek balance. The key stays in page memory and must be re-entered after refresh. AI suggestions remain separate from your human decision.
+
+> **Screenshot: assisted review**
+>
+> Add an image here showing saved prompts, selected input fields, and an AI review result. Hide your API key.
+
+<!-- Replace the placeholder above with: ![Assisted review](docs/images/assisted-review.png) -->
+
+### Save decisions with review evidence
+
+Choose **Pending human confirmation**, **Accepted**, **Needs changes**, or **Rejected**, add notes, and save. Human-only reviews do not require an API key.
+
+- A complete dataset copy is saved under `reviewed/`, with records appended to the instance's `validation_reviews` array. The source stays unchanged.
+- Previous saved copies are preserved under `history/`; reopening a dataset restores its reviewed copy when available.
+- Records include timestamps, instance identity, source SHA-256, human notes, and optional AI prompts, selected field snapshots, raw responses, model identifiers, usage, and latency.
+- Saved records can be inspected per instance. External file changes are checked before saving or requesting AI review.
+
+## Supported JSON
+
+An array of objects, a single object, or an object containing one array named `items`, `questions`, `instances`, or `data`. Ambiguous containers and non-object instances are rejected.
+
+## Optional setup and settings
+
+<details>
+<summary>Local sentence similarity</summary>
+
+Run from this folder using Python 3.10+:
 
 ```bash
-conda run --no-capture-output -n verbosity python review_tool_en/app.py
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-local.txt
+.venv/bin/python prepare_model.py
 ```
 
-Or double-click `start.command` on macOS or `start.bat` on Windows. The macOS launcher falls back to `python3` if conda is unavailable. Python 3.10 or later is required.
+On Windows, use `py -3 -m venv .venv` and replace `.venv/bin/python` with `.venv\Scripts\python.exe`.
 
-The browser opens at <http://127.0.0.1:8766>. This copy uses port 8766 so the Chinese tool can continue using 8765. Use `--port 8767` to choose another port or `--no-browser` to disable automatic browser opening. Press Ctrl+C in the terminal to stop. The server listens only on `127.0.0.1`.
+Skip `prepare_model.py` if `models/all-MiniLM-L6-v2/modules.json` already exists. Installation and the initial model download require internet access; daily comparison runs offline. The preparation script records the resolved model revision and refuses to overwrite an existing model.
 
-## Review workflow
+Restart with the launcher, which prefers `.venv`. To use another downloaded model, enter its directory in **Local Sentence Transformer settings**. Sentences exceeding the model's token limit are rejected rather than silently truncated.
 
-1. Select a JSON file from the project's `data/` directory, including subdirectories. Switch instances with the arrows or instance selector. Search filters field names in the current instance.
-2. Select up to four fields, including individual nested fields. The reading area displays primitive values without JSON containers or ancestor fields. Numbers (including zero), booleans, and null are supported. Click a selected field again to deselect it.
-3. Two fields are stacked vertically. Three or four use a 2×2 grid, ordered top-left, top-right, bottom-left, bottom-right. Each pane scrolls independently and shows word and non-whitespace Unicode character counts. These reading aids do not change dataset word counts.
-4. Pin the current fields to restore their exact paths when switching instances or reopening the same dataset. Unpinning keeps the current selection. Clearing the current selection leaves pins intact for the next instance. Missing paths are marked and never replaced with parent or previous-instance content. Array paths match by index.
-5. Open the floating reference panel to read additional fields without resizing the three main columns. Drag its header to move it or its bottom-right corner to resize it. Close it with the button or Escape. Reference selections persist by dataset and update with each instance; they are independent of comparison fields and the API prompt.
-6. For DeepSeek assistance, enter an API key and model name, edit the first prompt section, and check up to four expanded fields for the second section. Only those two prompt sections are sent. The second section contains selected primitive values separated by blank lines, without field names or JSON containers. Expand and include any context the model needs. The initial model value `deepseek-flash` is editable and is a tool default, not an experimental grader decision. The default instructions request an English response.
-7. Send the selected fields for review. This uses your API balance. AI suggestions are displayed without modifying the dataset or automatically accepting the instance.
-8. Enter a human decision and notes, then save the review record to JSON. Human-only reviews do not require an API request. Saving clears the current review form and preserves previous records in the history area.
+</details>
 
-## Saved data and local state
+<details>
+<summary>Startup options, saved settings, and moving the tool</summary>
 
-- `review_tool_en/reviewed/<relative data path>.json` contains the complete dataset with a `validation_reviews` array appended to the reviewed instance.
-- `review_tool_en/history/<unique version ID>/<relative path>.json` preserves the previous reviewed copy before replacement. Source files under `data/` remain unchanged.
-- Reopening a source dataset restores this English copy's reviewed version when available. Existing Chinese-tool records are not automatically imported; the Chinese tool and its records remain unchanged.
-- Records include timestamps, source SHA-256, instance index/ID, human status/notes, and optional AI raw responses, exact prompts, selected field snapshots, requested/returned model identifiers, usage when returned, and latency. Unspecified decoding parameters use provider defaults and are recorded as such.
-- Saved annotations do not automatically become experimental labels or replace fields such as `question_moderation`. AI suggestions do not constitute human validation.
-- File versions are checked before saving or making an AI request. Reopen the dataset after external changes. Avoid saving the same dataset from multiple pages simultaneously.
+- `--port 8767`: choose another port; `--no-browser`: skip opening the browser.
+- `--data-dir "/path/to/datasets"`: read an existing data folder instead of the default `data/` beside `app.py`. Relative paths are resolved from the terminal's current directory. Input must not overlap `reviewed/` or `history/`.
+- Reviewed copies are matched by relative filename. Use distinct subfolder/file names across datasets, or separate tool copies for unrelated data folders with identical names.
+- Prompt templates, current instructions, model name, pins, and reference selections are stored in the browser. Changing browser or port uses separate settings; clearing browser data removes them.
+- When moving the tool, keep its code and `static/` together. Carry `data/`, `reviewed/`, `history/`, and `models/` to retain datasets, work, and local models. Recreate `.venv` on a new computer.
+- The server listens on `127.0.0.1` only. Press Ctrl+C in the terminal to stop it.
 
-Supported structures are arrays of objects, an object containing one array named `items`, `questions`, `instances`, or `data`, and a single object. Ambiguous containers and non-object instances produce errors.
+</details>
 
-The API key is used only in page memory and individual requests. It is not stored in JSON, logs, or browser storage; enter it again after refreshing or closing the page. Requests go through the local server to the fixed DeepSeek HTTPS endpoint. Do not put credentials in prompts.
-
-The model name, current instructions, named prompt templates, pinned fields, and reference selections use browser localStorage. English storage keys are separate from the Chinese tool's settings. Prompt templates contain only the first instruction section, not the key or selected dataset content. Overwriting a named prompt or loading different instructions requires confirmation. Clearing browser data removes these settings. Reviewed copies, history, and local models are excluded from Git.
-
-## Word differences and offline sentence comparison
-
-With two or more fields selected, word difference highlighting is enabled by default. Choose fields A and B: removals/changes in A are red and additions in B are green. Disable highlighting for ordinary reading. Words, punctuation, spaces, and line breaks are preserved. Colors indicate text changes, not correctness. This uses the Python standard library and needs no model.
-
-Click two sentences in any expanded fields, or focus them with Tab and press Enter/Space, then choose **Compare sentences**. Click a sentence again to deselect it or use **Clear sentences**. Switching instances or fields clears sentence selection; stale results are discarded.
-
-The local model files already available in the Chinese tool were copied into this folder. No model was downloaded as part of creating this English copy. Dependencies still need to be installed in your Python environment. For a fresh setup:
+<details>
+<summary>Run tests</summary>
 
 ```bash
-conda run -n verbosity python -m pip install -r review_tool_en/requirements-local.txt
-conda run --no-capture-output -n verbosity python review_tool_en/prepare_model.py
+python3 -m pip install -r requirements-dev.txt
+python3 -m pytest -q
 ```
 
-The preparation script explicitly downloads `sentence-transformers/all-MiniLM-L6-v2` and records its resolved commit, license metadata, and dependency versions. It does not read or upload datasets and refuses to overwrite an existing model directory. Use `--output` for a new location. This embedding model is a tool configuration, not an experimental grader selection.
+Use the same interpreter for installation and testing. Tests use temporary datasets and mocked API calls. Frontend behavior tests use macOS JavaScriptCore and are skipped where unavailable.
 
-Restart after setup. By default the tool reads `review_tool_en/models/all-MiniLM-L6-v2`. You can enter another existing local model directory containing `modules.json` in **Local Sentence Transformer settings**. Daily comparison uses local files only, never automatic downloads or external APIs. It loads one model on demand on CPU with batch size 1 and caches at most 256 sentence vectors. Sentences over the model's token limit are rejected rather than silently truncated.
-
-Browser `Intl.Segmenter` handles sentence and word boundaries when available. Check the highlighted sentence, especially around abbreviations and unusual punctuation. Cosine similarity ranges from −1 to 1; it is not accuracy or a probability of semantic equivalence. High similarity can coexist with a conceptual reversal. Neither differences nor similarity scores are automatically saved as research labels or review decisions.
-
-## Verification
-
-```bash
-conda run -n verbosity python -m pytest review_tool_en/test_app.py review_tool_en/test_frontend.py -q
-```
-
-Tests use temporary datasets and mocked API calls without spending API credit or modifying project data. Frontend behavior tests use macOS JavaScriptCore and are skipped if it is unavailable. A live DeepSeek check requires an API key and an explicit request in the UI.
+</details>

@@ -1,0 +1,13 @@
+[
+  {
+    "id": "example-1",
+    "question": "What is the difference between stemming and lemmatization?",
+    "reference_answer": "Stemming removes or replaces word endings using heuristic rules. Lemmatization identifies a dictionary base form using linguistic information.",
+    "answers": {
+      "a": "Stemming uses heuristic rules to shorten words. Lemmatization uses linguistic information to identify a dictionary base form.",
+      "b": "Stemming always produces dictionary words. Lemmatization only cuts off word endings."
+    },
+    "score": 0,
+    "note": "Demo data only. Select the question and answers, compare them, and try saving a human review."
+  }
+]

@@ -21,7 +21,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent
-DATA = ROOT.parent / 'data'
+DATA = ROOT / 'data'
 OUTPUT = ROOT / 'reviewed'
 LOCK = threading.Lock()
 TOKEN = secrets.token_urlsafe(32)
@@ -322,7 +322,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_error(403)
             return
         if self.path == '/api/bootstrap':
-            self.send_json({'token': TOKEN, 'embedding_model_path': str(DEFAULT_EMBED_MODEL), 'files': sorted(
+            self.send_json({'token': TOKEN, 'data_directory': str(DATA),
+                'output_directory': str(OUTPUT), 'embedding_model_path': str(DEFAULT_EMBED_MODEL), 'files': sorted(
                 str(p.relative_to(DATA)) for p in DATA.rglob('*.json')
                 if p.resolve().is_relative_to(DATA.resolve()))})
             return
@@ -364,14 +365,40 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json({'error': str(error)}, 400)
 
 
-def main() -> None:
+def configure_workspace(data_dir: Path | None = None) -> None:
+    """Resolve input relative to the caller; keep generated files in this tool."""
+    global DATA
+    if data_dir is None:
+        DATA = ROOT / 'data'
+        DATA.mkdir(parents=True, exist_ok=True)
+    else:
+        DATA = data_dir.expanduser().resolve()
+        if not DATA.is_dir():
+            raise ValueError(f'Data directory does not exist: {DATA}')
+    # Never allow generated review copies to become source datasets.
+    for generated in (OUTPUT.resolve(), (ROOT / 'history').resolve()):
+        if DATA.is_relative_to(generated) or generated.is_relative_to(DATA):
+            raise ValueError('The data directory must not overlap reviewed/ or history/.')
+
+
+def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description='Local JSON data review tool')
     parser.add_argument('--port', type=int, default=8766)
     parser.add_argument('--no-browser', action='store_true')
-    args = parser.parse_args()
-    server = ThreadingHTTPServer(('127.0.0.1', args.port), Handler)
+    parser.add_argument('--data-dir', type=Path, help='Existing JSON data directory (default: data/ beside app.py)')
+    args = parser.parse_args(argv)
+    if not 0 <= args.port <= 65535:
+        parser.error('Port must be between 0 and 65535 (0 selects an available port).')
+    try:
+        configure_workspace(args.data_dir)
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
+    try:
+        server = ThreadingHTTPServer(('127.0.0.1', args.port), Handler)
+    except OSError as error:
+        parser.error(f'Cannot start the local server: {error}. Check local network permissions or choose another --port if it is busy.')
     url = f'http://127.0.0.1:{server.server_port}'
-    print(f'Review tool started: {url}\nPress Ctrl+C to stop.', flush=True)
+    print(f'Review tool started: {url}\nData: {DATA}\nReviews: {OUTPUT}\nPress Ctrl+C to stop.', flush=True)
     if not args.no_browser:
         webbrowser.open(url)
     try:

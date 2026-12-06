@@ -3,3 +3,7 @@ __pycache__/
 reviewed/
 history/
 models/
+.venv/
+.DS_Store
+data/**
+!data/example.json

@@ -410,7 +410,8 @@ async function openFile(name) {
 async function refresh() {
   try { const response=await fetch('/api/bootstrap'); const data=await response.json(); token=data.token; if (!$('embedding-path').value) $('embedding-path').value=data.embedding_model_path; const current=dataset?.file || ''; $('file').replaceChildren(element('option','','Select a JSON file'));
     $('file').firstChild.value=''; for (const name of data.files) {const option=element('option','',name); option.value=name; $('file').append(option);} $('file').value=current;
-    message(`Found ${data.files.length} JSON files. Select a dataset to begin.`);
+    $('data-directory').textContent='Dataset · '+data.data_directory;
+    message(data.files.length ? `Found ${data.files.length} JSON files. Select a dataset to begin.` : `No JSON files found. Copy your datasets into ${data.data_directory}, then click “Refresh files”.`);
   } catch(error) { message('Cannot connect to the local service: '+error.message,true); }
 }
 $('file').onchange=()=>{if (!$('file').value || !canLeave()) {$('file').value=dataset?.file || '';return;} openFile($('file').value);};
