@@ -1,5 +1,7 @@
 # Data Review Workbench
 
+Licensed under the [MIT License](LICENSE).
+
 A local workbench for reviewing JSON datasets: read, compare, get AI suggestions, and save human decisions.
 
 ![Workspace overview](doc/images/overview.png)
