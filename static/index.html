@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BA · Data Review Workbench</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head>
+<body>
+<header><div><span class="brand">BA / DATA VALIDATION</span><h1>Data Review Workbench</h1></div><div class="header-right"><span class="badge">Local workspace</span><button id="reference-toggle" aria-controls="reference-panel" aria-expanded="false">Open reference panel</button><button id="refresh">Refresh files</button></div></header>
+<div id="message" role="status" aria-live="polite">Reading the data folder…</div>
+<main>
+<section class="panel source"><div class="section-title"><span>01 / INSTANCE</span><span id="counter">—</span></div>
+<label for="file">Dataset · data/</label><select id="file"><option value="">Select a JSON file</option></select>
+<div class="navigation"><button id="prev" aria-label="Previous instance">←</button><select id="instance" aria-label="Select instance"></select><button id="next" aria-label="Next instance">→</button></div>
+<input id="search" placeholder="Search field names" aria-label="Search field names">
+<div class="hint">Click a field name to expand it. Nested fields can be selected individually. View up to four fields at once.</div>
+<div class="pinned-controls">
+<div class="pinned-actions"><button id="pin-fields" disabled>Pin current fields</button><button id="unpin-fields" disabled>Unpin fields</button></div>
+<div id="pinned-fields" class="hint" aria-live="polite">No pinned fields. Select 1–4 fields, then pin them.</div>
+</div>
+<div id="fields" class="fields"><div class="empty">Open a dataset to start reviewing</div></div></section>
+<section class="panel compare"><div class="section-title"><span>02 / READ & COMPARE</span><button id="clear">Clear selection</button></div><div id="selection-info" class="hint">0 / 4 fields selected</div><div class="compare-tools">
+<label class="inline-control"><input id="diff-toggle" type="checkbox" checked> Highlight word differences</label>
+<select id="diff-a" aria-label="Comparison field A"></select><span>↔</span><select id="diff-b" aria-label="Comparison field B"></select><span class="diff-legend"><span class="diff-delete">A removed/changed</span> <span class="diff-insert">B added</span></span>
+<span id="diff-state" class="hint"></span>
+</div>
+<div id="comparison" class="comparison"><div class="empty"><span class="empty-symbol">⇄</span><h2>Read selected content here</h2><p>Select a question, rubric, or answer on the left.<br>Select a second field to compare them vertically.</p></div></div>
+<div class="sentence-tools">
+<div class="sentence-help">Local semantic comparison · Click two sentences in any expanded fields (click again to deselect)</div>
+<div class="sentence-picks"><div id="sentence-a">Sentence 1: No sentence selected</div><div id="sentence-b">Sentence 2: No sentence selected</div></div>
+<div class="sentence-actions"><button id="similarity" disabled>Compare sentences</button><button id="clear-sentences">Clear sentences</button><span id="similarity-result" role="status" aria-live="polite"></span></div>
+<details class="local-settings"><summary>Local Sentence Transformer settings</summary><label for="embedding-path">Downloaded model directory</label><input id="embedding-path" placeholder="Model directory (default: models/all-MiniLM-L6-v2)" spellcheck="false"><p class="hint">Runs offline on CPU without uploading text or downloading automatically. Cosine similarity ranges from −1 to 1; it is neither accuracy nor a probability of semantic equivalence. See the README for setup.</p></details>
+</div></section>
+<aside class="panel review"><div class="section-title"><span>03 / ASSISTED REVIEW</span><span class="badge">DeepSeek</span></div>
+<label for="key">API Key</label><input type="password" id="key" placeholder="sk-… (not saved)" autocomplete="off">
+<label for="model">Model name <small>editable</small></label><input id="model" value="deepseek-flash" spellcheck="false">
+<details class="prompt-library"><summary>Save and reuse review prompts</summary><label for="prompt-name">Prompt name</label><input id="prompt-name" placeholder="e.g. Check conceptual consistency"><button id="prompt-save">Save current instructions</button><label for="prompt-library">Saved prompts</label><select id="prompt-library"><option value="">Select saved instructions</option></select><button id="prompt-load">Load instructions</button><div id="prompt-feedback" class="hint" role="status"></div></details>
+<label for="instruction">Prompt · Section 1 <small>review instructions, editable</small></label><textarea id="instruction" rows="7">Please help check the accuracy, clarity, and consistency of the following educational short-answer dataset fields. Judge only the fields provided. If necessary context such as the question, reference answer, or rubric is missing, state this explicitly rather than inferring missing content. List each issue, the corresponding original text, and suggested changes. Distinguish definite errors from issues requiring human confirmation. These are review suggestions only and do not constitute human validation. Please respond in English.</textarea>
+<label for="context">Prompt · Section 2 <small>select up to 4 expanded fields</small></label><div id="prompt-fields" class="prompt-fields"></div><textarea id="context" rows="5" readonly placeholder="Automatically populated from checked expanded fields"></textarea>
+<p class="hint">Only the two prompt sections above are sent to DeepSeek. This uses your API balance.</p><button id="review" class="primary" disabled>Send selected fields for review ↗</button>
+<label>AI review result <small id="ai-state">Not requested</small></label><pre id="result" class="result">Review suggestions will appear here.</pre>
+<details><summary>Saved records for this instance <span id="history-count">0</span></summary><div id="history"></div></details>
+<div class="save-section"><label for="status">Human review decision</label><select id="status"><option value="pending">Pending human confirmation</option><option value="accepted">Accepted</option><option value="needs_changes">Needs changes</option><option value="rejected">Rejected</option></select>
+<label for="notes">Human notes / suggested changes</label><textarea id="notes" rows="3" placeholder="Enter your judgment; AI suggestions are kept separately"></textarea>
+<button id="save" class="primary" disabled>Save review record to JSON</button><p class="hint">Writes a complete dataset copy to review_tool_en/reviewed/ and preserves the source file. Continue to the next instance after saving.</p></div>
+</aside>
+</main>
+<aside id="reference-panel" class="reference-panel" aria-labelledby="reference-title" hidden>
+<div id="reference-drag" class="reference-header"><span id="reference-title">Reference panel <small>Drag the header to move</small></span><button id="reference-close" aria-label="Close reference panel">×</button></div>
+<div class="reference-picker"><label for="reference-field">Select a reference field</label><div class="reference-picker-row"><select id="reference-field"><option value="">Open a dataset first</option></select><button id="reference-add">Add</button></div><div class="hint">Add multiple fields for independent reading. Fields update when switching instances. Drag the bottom-right corner to resize.</div></div>
+<div id="reference-content" class="reference-content"><p class="hint">Add fields for reference.</p></div>
+</aside>
+<footer>BA Research · Read instances · Compare fields · Preserve review evidence</footer>
+</body></html>
