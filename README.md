@@ -48,8 +48,8 @@ The model runs on CPU and uses local files without uploading text or downloading
 API requests use your DeepSeek balance. The key stays in page memory and must be re-entered after refresh. AI suggestions remain separate from your human decision.
 
 <p align="center">
-  <img src="doc/images/ai_assistant1.png" alt="Assisted review — screenshot 1" width="48%">
-  <img src="doc/images/ai_assistant2.png" alt="Assisted review — screenshot 2" width="48%">
+  <img src="doc/images/ai_assistant1.png" alt="Assisted review — screenshot 1" width="30%">
+  <img src="doc/images/ai_assistant2.png" alt="Assisted review — screenshot 2" width="30%">
 </p>
 
 ### Save decisions with review evidence
