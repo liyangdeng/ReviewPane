@@ -1,4 +1,4 @@
-# Data Review Workbench
+# ReviewPane - A Data Review Workbench
 
 Licensed under the [MIT License](LICENSE).
 
