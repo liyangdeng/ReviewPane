@@ -1,5 +1,10 @@
-"""Local dataset review UI. Optional local embeddings are loaded only on demand."""
+"""Local dataset review UI. Local embedding models are loaded only on demand."""
 from __future__ import annotations
+
+import sys
+
+if sys.version_info < (3, 10):
+    raise SystemExit('Python 3.10+ is required. Set up a venv or Conda environment as described in README.md.')
 
 import argparse
 import hashlib
@@ -165,7 +170,7 @@ def load_embedding_model(model_path: str):
     try:
         from sentence_transformers import SentenceTransformer
     except ImportError:
-        raise ValueError('Missing sentence-transformers dependency. Install requirements-local.txt as described in the README.') from None
+        raise ValueError('Missing sentence-transformers dependency. Install requirements.txt as described in the README.') from None
     # Release the previous model before loading another to limit memory use.
     EMBED_MODEL = None
     EMBED_PATH = None
@@ -387,6 +392,11 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument('--no-browser', action='store_true')
     parser.add_argument('--data-dir', type=Path, help='Existing JSON data directory (default: data/ beside app.py)')
     args = parser.parse_args(argv)
+    from environment import check_environment
+    try:
+        check_environment()
+    except ValueError as error:
+        parser.error(str(error))
     if not 0 <= args.port <= 65535:
         parser.error('Port must be between 0 and 65535 (0 selects an available port).')
     try:

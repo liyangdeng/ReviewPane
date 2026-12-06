@@ -1,6 +1,12 @@
 """Explicit one-time download of an embedding model, without dataset access."""
 from __future__ import annotations
 
+import sys
+
+if sys.version_info < (3, 10):
+    raise SystemExit('Python 3.10+ is required. Current: ' + sys.version.split()[0]
+                     + '. Recreate your venv or Conda environment with a supported Python.')
+
 import argparse
 import json
 import platform
@@ -25,7 +31,7 @@ def main() -> None:
         from huggingface_hub import model_info
         from sentence_transformers import SentenceTransformer
     except ImportError:
-        parser.error('Please install requirements-local.txt first.')
+        parser.error('In your activated environment, run: python -m pip install -r requirements.txt')
     info = model_info(args.model, revision=args.revision)
     print(f'Downloading {args.model} @ {info.sha}', flush=True)
     target.parent.mkdir(parents=True, exist_ok=True)

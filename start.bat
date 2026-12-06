@@ -1,23 +1,30 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-if exist ".venv\Scripts\python.exe" (
-  ".venv\Scripts\python.exe" -c "import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)" >nul 2>&1
-  if not errorlevel 1 (
-    ".venv\Scripts\python.exe" app.py %*
-    goto done
-  )
+if defined VIRTUAL_ENV (
+  set "selected_python=%VIRTUAL_ENV%\Scripts\python.exe"
+  goto selected
 )
-py -3 -c "import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)" >nul 2>&1
-if not errorlevel 1 (
-  py -3 app.py %*
-  goto done
+if defined CONDA_PREFIX (
+  set "selected_python=%CONDA_PREFIX%\python.exe"
+  goto selected
 )
-python -c "import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)" >nul 2>&1
-if not errorlevel 1 (
-  python app.py %*
-  goto done
+if exist ".venv" (
+  set "selected_python=%CD%\.venv\Scripts\python.exe"
+  goto selected
 )
-echo Python 3.10 or later is required. Install Python, then reopen this launcher. See README.md.
-:done
+echo Set up a venv or Conda environment first using the commands in README.md.
 pause
+exit /b 1
+:selected
+"%selected_python%" -c "import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)" >nul 2>&1
+if errorlevel 1 (
+  echo The selected environment is invalid or uses Python older than 3.10. Recreate it as described in README.md.
+  pause
+  exit /b 1
+)
+"%selected_python%" app.py %*
+:done
+set "result=%errorlevel%"
+pause
+exit /b %result%

@@ -4,6 +4,7 @@ reviewed/
 history/
 models/
 .venv/
+.venv-*/
 .DS_Store
 data/**
 !data/example.json

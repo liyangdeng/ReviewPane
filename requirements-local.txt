@@ -1,2 +1,0 @@
-# Optional: required only for local sentence similarity.
-sentence-transformers==5.1.2

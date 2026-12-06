@@ -1,0 +1,5 @@
+# Application dependencies, including local sentence similarity.
+sentence-transformers==5.1.2
+
+# Test runner.
+pytest>=8,<9
